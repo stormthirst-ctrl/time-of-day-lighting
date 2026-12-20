@@ -12,7 +12,8 @@ const PRESETS = {
   overcast:  { title: "Transition to Overcast",  icon: "fa-solid fa-cloud",        darkness: 0.25, hue: 215, intensity: 0.15, luminosity: 0,    saturation: -0.35 },
   sunset:    { title: "Transition to Sunset",    icon: "fa-solid fa-cloud-sun",    darkness: 0.5,  hue: 22,  intensity: 0.5,  luminosity: 0,    saturation: 0.1 },
   dusk:      { title: "Transition to Dusk",      icon: "fa-solid fa-cloud-moon",   darkness: 0.7,  hue: 265, intensity: 0.35, luminosity: -0.1, saturation: 0 },
-  moonlight: { title: "Transition to Moonlight", icon: "fa-solid fa-star",         darkness: 0.85, hue: 220, intensity: 0.3,  luminosity: 0,    saturation: -0.2 }
+  moonlight: { title: "Transition to Moonlight", icon: "fa-solid fa-star",         darkness: 0.85, hue: 220, intensity: 0.3,  luminosity: 0,    saturation: -0.2 },
+  bloodMoon: { title: "Transition to Blood Moon", icon: "fa-solid fa-droplet",     darkness: 0.7,  hue: 0,   intensity: 0.65, luminosity: 0,    saturation: 0.1 }
 };
 
 Hooks.once("init", () => {

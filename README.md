@@ -1,6 +1,6 @@
 # Time of Day Lighting
 
-Adds lighting transitions between day and night to Foundry VTT's **Lighting** controls: **Sunrise, Overcast, Sunset, Dusk** and **Moonlight**.
+Adds lighting transitions between day and night to Foundry VTT's **Lighting** controls: **Sunrise, Overcast, Sunset, Dusk, Moonlight** and **Blood Moon**.
 
 - Each button sets a colour tint, then fades the scene to its darkness level.
 - Foundry's own Daylight and Darkness buttons put the scene's original ambience back.
