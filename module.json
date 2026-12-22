@@ -2,7 +2,7 @@
   "id": "time-of-day-lighting",
   "title": "Time of Day Lighting",
   "description": "Adds sunrise, overcast, sunset, dusk, moonlight and blood moon transition buttons to the Lighting controls.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "authors": [
     {
       "name": "Andrew"
@@ -20,5 +20,14 @@
   "download": "https://github.com/stormthirst-ctrl/time-of-day-lighting/releases/latest/download/module.zip",
   "readme": "README.md",
   "changelog": "CHANGELOG.md",
-  "license": "LICENSE"
+  "license": "LICENSE",
+  "relationships": {
+    "recommends": [
+      {
+        "id": "calendaria",
+        "type": "module",
+        "reason": "Change the lighting automatically at sunrise, midday, sunset and midnight."
+      }
+    ]
+  }
 }

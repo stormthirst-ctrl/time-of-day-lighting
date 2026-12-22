@@ -24,6 +24,28 @@ Then enable **Time of Day Lighting** in your world.
 
 **Transition length (seconds)**: how long each fade takes. Default 10.
 
+## Calendaria
+
+Turn on **Follow Calendaria** in the module settings. When Calendaria's clock passes sunrise, midday, sunset or midnight, the active scene changes to Sunrise, Day, Sunset or Moonlight. To pair them differently, edit the `CALENDARIA` list at the top of `scripts/main.js`.
+
+Leave Calendaria's own darkness, ambience and colour shift sync off, or the two modules will fight over the lighting.
+
+## Macros
+
+Make a Script macro containing one line, for example:
+
+```js
+game.modules.get("time-of-day-lighting").api.apply("bloodMoon")
+```
+
+Presets: `day`, `night`, `sunrise`, `overcast`, `sunset`, `dusk`, `moonlight`, `bloodMoon`. It changes the active scene. Add `{ seconds: 30 }` for a different fade length:
+
+```js
+game.modules.get("time-of-day-lighting").api.apply("dusk", { seconds: 30 })
+```
+
+You can pick these macros in Calendaria's Macros tab, for example to run Blood Moon at a full moon.
+
 ## Changing the presets
 
 Edit the `PRESETS` list at the top of `scripts/main.js` and reload Foundry. Updating the module replaces your edits, so keep a copy.

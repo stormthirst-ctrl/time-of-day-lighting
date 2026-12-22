@@ -16,6 +16,15 @@ const PRESETS = {
   bloodMoon: { title: "Transition to Blood Moon", icon: "fa-solid fa-droplet",     darkness: 0.7,  hue: 0,   intensity: 0.65, luminosity: 0,    saturation: 0.1 }
 };
 
+/* Which preset to use when "Follow Calendaria" is on. "day" and "night" are
+ * Foundry's own daylight and darkness, with the scene's normal colours. */
+const CALENDARIA = {
+  sunrise: "sunrise",
+  midday: "day",
+  sunset: "sunset",
+  midnight: "moonlight"
+};
+
 Hooks.once("init", () => {
   game.settings.register(ID, "fadeSeconds", {
     name: "Transition length (seconds)",
@@ -25,32 +34,89 @@ Hooks.once("init", () => {
     type: Number,
     default: 10
   });
+  game.settings.register(ID, "followCalendaria", {
+    name: "Follow Calendaria",
+    hint: "When Calendaria passes sunrise, midday, sunset or midnight, change the active scene's lighting to match. Needs Calendaria.",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false
+  });
+
+  // For macros, e.g. Calendaria's Macros tab:
+  //   game.modules.get("time-of-day-lighting").api.apply("sunset")
+  game.modules.get(ID).api = {
+    presets: () => ["day", "night", ...Object.keys(PRESETS)],
+    apply: (name, { scene, seconds } = {}) => request(name, scene, seconds)
+  };
 });
 
 Hooks.on("getSceneControlButtons", controls => {
   const tools = controls.lighting?.tools;
   if (!tools) return;
   let order = Math.max(0, ...Object.values(tools).map(t => t.order ?? 0));
-  for (const [key, preset] of Object.entries(PRESETS)) {
+  for (const key of Object.keys(PRESETS)) {
     const name = `tod-${key}`;
     tools[name] = {
       name,
-      title: preset.title,
-      icon: preset.icon,
+      title: PRESETS[key].title,
+      icon: PRESETS[key].icon,
       order: ++order,
       button: true,
       visible: game.user.isGM,
-      onChange: () => applyPreset(preset)
+      onChange: () => request(key, canvas.scene)
     };
   }
 });
 
-async function applyPreset(preset) {
-  const scene = canvas.scene;
+/* Calendaria calls these hooks on every connected client; only the active GM acts. */
+for (const [moment, preset] of Object.entries(CALENDARIA)) {
+  Hooks.on(`calendaria.${moment}`, () => {
+    if (!game.settings.get(ID, "followCalendaria")) return;
+    if (game.user !== game.users.activeGM) return;
+    request(preset);
+  });
+}
+
+/* A big time skip can pass several sunrises and sunsets at once. Only the newest
+ * request is kept while one is running, so the scene ends on the right preset. */
+let waiting = null;
+let running = false;
+function request(name, scene, seconds) {
+  if (!game.user.isGM) {
+    ui.notifications.warn("Only a GM can change the scene lighting.");
+    return;
+  }
+  if (name !== "day" && name !== "night" && !PRESETS[name]) {
+    ui.notifications.warn(`Time of Day Lighting has no preset called "${name}".`);
+    return;
+  }
+  waiting = { name, scene: scene ?? game.scenes.active ?? canvas.scene, seconds };
+  if (!running) drain();
+}
+
+async function drain() {
+  running = true;
+  while (waiting) {
+    const job = waiting;
+    waiting = null;
+    try { await applyPreset(job); } catch (err) { console.error(`${ID} |`, err); }
+  }
+  running = false;
+}
+
+async function applyPreset({ name, scene, seconds }) {
   if (!scene) return;
   if (scene.environment.darknessLevelLock) {
-    ui.notifications.warn("This scene's darkness level is locked.");
+    ui.notifications.warn(`The darkness level of "${scene.name}" is locked.`);
     return;
+  }
+  const duration = Math.max(0, seconds ?? game.settings.get(ID, "fadeSeconds")) * 1000 || 1;
+
+  if (name === "day" || name === "night") {
+    const level = name === "day" ? 0 : 1;
+    if (scene.getFlag(ID, "original")) return restoreThenFade(scene, level, duration);
+    return scene.update({ environment: { darknessLevel: level } }, { animateDarkness: duration });
   }
 
   // Remember the scene's own ambience the first time it is tinted.
@@ -59,12 +125,10 @@ async function applyPreset(preset) {
     await scene.setFlag(ID, "original", { base, dark, cycle });
   }
 
-  const { hue, intensity, luminosity, saturation } = preset;
+  const { hue, intensity, luminosity, saturation, darkness } = PRESETS[name];
   const tint = { hue: hue / 360, intensity, luminosity, saturation, shadows: 0 };
   await scene.update({ environment: { cycle: true, base: { ...tint }, dark: { ...tint } } });
-
-  const duration = Math.max(0, game.settings.get(ID, "fadeSeconds")) * 1000;
-  await scene.update({ environment: { darknessLevel: preset.darkness } }, { animateDarkness: duration || 1 });
+  await scene.update({ environment: { darknessLevel: darkness } }, { animateDarkness: duration });
 }
 
 /* Foundry's own Daylight and Darkness buttons only change the darkness level.
